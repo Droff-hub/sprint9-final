@@ -8,23 +8,25 @@ import (
 )
 
 const (
-	SIZE   = 100_000_000
-	CHUNKS = 8
+	SIZE   = 100_000_000 // количество элементов
+	CHUNKS = 8           // количество частей для параллельного поиска
 )
 
-// generateRandomElements создаёт слайс случайных целых чисел.
+// generateRandomElements создаёт слайс случайных чисел.
+// Если size == 0, возвращает nil.
 func generateRandomElements(size int) []int {
 	if size == 0 {
-		return []int{}
+		return nil
 	}
 	numbers := make([]int, size)
 	for i := 0; i < size; i++ {
-		numbers[i] = rand.Intn(1000000000) + 1 // от 1 до 1 млрд
+		numbers[i] = rand.Int() // случайное положительное число
 	}
 	return numbers
 }
 
-// maximum находит максимальное число в слайсе.
+// maximum возвращает максимальное число в слайсе.
+// Для пустого слайса возвращает 0.
 func maximum(numbers []int) int {
 	if len(numbers) == 0 {
 		return 0
@@ -38,7 +40,9 @@ func maximum(numbers []int) int {
 	return max
 }
 
-// maxChunks находит максимум, разбивая слайс на 8 частей и используя горутины.
+// maxChunks разбивает слайс на CHUNKS частей,
+// параллельно находит максимум в каждой части,
+// затем возвращает общий максимум.
 func maxChunks(numbers []int) int {
 	if len(numbers) == 0 {
 		return 0
@@ -49,40 +53,28 @@ func maxChunks(numbers []int) int {
 	var wg sync.WaitGroup
 
 	for i := 0; i < CHUNKS; i++ {
-		// определяем границы части
+		// границы текущей части
 		start := i * chunkSize
 		end := (i + 1) * chunkSize
-		// последняя часть может быть больше из-за остатка
+		// последняя часть может быть больше (остаток)
 		if i == CHUNKS-1 {
 			end = len(numbers)
 		}
 		wg.Add(1)
+		// запускаем горутину для поиска максимума в части
 		go func(idx int, part []int) {
 			defer wg.Done()
-			// находим максимум в этой части
-			m := part[0]
-			for j := 1; j < len(part); j++ {
-				if part[j] > m {
-					m = part[j]
-				}
-			}
-			maxValues[idx] = m
+			maxValues[idx] = maximum(part) // используем уже готовую функцию
 		}(i, numbers[start:end])
 	}
 	wg.Wait()
 
-	// ищем максимум среди полученных значений
-	result := maxValues[0]
-	for k := 1; k < len(maxValues); k++ {
-		if maxValues[k] > result {
-			result = maxValues[k]
-		}
-	}
-	return result
+	// общий максимум – это максимум среди максимумов частей
+	return maximum(maxValues)
 }
 
 func main() {
-	// инициализируем генератор случайных чисел
+	// запускаем генератор случайных чисел
 	rand.Seed(time.Now().UnixNano())
 
 	fmt.Printf("Генерируем %d целых чисел...\n", SIZE)

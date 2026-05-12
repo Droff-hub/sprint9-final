@@ -2,30 +2,28 @@ package main
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
+// Тест для generateRandomElements
 func TestGenerateRandomElements(t *testing.T) {
-	// проверка на нулевой размер
+	// проверка на нулевой размер – должны получить nil
 	empty := generateRandomElements(0)
-	if len(empty) != 0 {
-		t.Errorf("empty slice length = %d, want 0", len(empty))
-	}
+	assert.Nil(t, empty, "для size 0 ожидается nil")
 
 	// проверка размера 100
 	const testSize = 100
 	nums := generateRandomElements(testSize)
-	if len(nums) != testSize {
-		t.Errorf("slice length = %d, want %d", len(nums), testSize)
-	}
+	assert.Len(t, nums, testSize, "размер слайса не совпадает")
 
-	// проверка, что все числа положительные
-	for i, v := range nums {
-		if v <= 0 {
-			t.Errorf("element at index %d is %d, want >0", i, v)
-		}
+	// проверяем, что все числа неотрицательные
+	for _, v := range nums {
+		assert.GreaterOrEqual(t, v, 0, "элемент не должен быть отрицательным")
 	}
 }
 
+// Табличный тест для функции maximum
 func TestMaximum(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -40,9 +38,28 @@ func TestMaximum(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := maximum(tt.values); got != tt.want {
-				t.Errorf("maximum() = %d, want %d", got, tt.want)
-			}
+			got := maximum(tt.values)
+			assert.Equal(t, tt.want, got, "maximum(%v) = %d, должно быть %d", tt.values, got, tt.want)
+		})
+	}
+}
+
+// Табличный тест для функции maxChunks
+func TestMaxChunks(t *testing.T) {
+	tests := []struct {
+		name   string
+		values []int
+		want   int
+	}{
+		{"пустой слайс", []int{}, 0},
+		{"один элемент", []int{100}, 100},
+		{"несколько элементов", []int{5, 1, 9, 3, 7, 2, 8, 4, 6, 0}, 9},
+		{"все одинаковые", []int{7, 7, 7, 7, 7}, 7},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := maxChunks(tt.values)
+			assert.Equal(t, tt.want, got, "maxChunks(%v) = %d, должно быть %d", tt.values, got, tt.want)
 		})
 	}
 }
